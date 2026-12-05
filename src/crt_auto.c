@@ -1162,7 +1162,7 @@ CRT_AUTO_COLOR crt_auto_vga_color(const CRT_AUTO_SETTINGS* settings)
     c.enable_adjustments = s->image_adjustments ? 1 : 0;
 
     /* 'auto' for VGA (auto_image_adjustments.cpp): P22 phosphors */
-    c.color_profile = s->crt_color_profile == CRT_AUTO_SETTING_AUTO ? 2 : s->crt_color_profile;
+    c.color_profile = s->crt_color_profile == CRT_AUTO_SETTING_AUTO ? CRT_COLOR_PROFILE_P22 : s->crt_color_profile;
 
     c.brightness = remap(0, 100, 0, 100, (float)s->brightness);
     c.contrast = remap(0, 100, 0, 100, (float)s->contrast);
@@ -1194,7 +1194,7 @@ CRT_AUTO_COLOR crt_auto_vga_color(const CRT_AUTO_SETTINGS* settings)
 
 int crt_auto_profile_color_temperature(int profile)
 {
-    return profile == 4 || profile == 5 ? 6500 : 7800;
+    return profile == CRT_COLOR_PROFILE_PHILIPS || profile == CRT_COLOR_PROFILE_TRINITRON ? 6500 : 7800;
 }
 
 const CRT_AUTO_UNIFORM* crt_auto_color_uniform(int i)
