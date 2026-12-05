@@ -471,18 +471,19 @@ const char* overlay_menu_default(int setting)
 }
 
 /* A profile chosen sets the colour temperature to the one it's meant for,
- * even one set by hand */
-static void menu_pair_color_temperature(int old_profile)
+ * even one set by hand; from the profile written, not the OSD's cache of
+ * the ini, which may be missing */
+static void menu_pair_color_temperature(int old_profile, int new_profile)
 {
     int setting = settings_index("color_temperature");
+    char kelvin[16] = { 0 };
 
-    if (setting < 0 || menu_current_profile() == old_profile)
+    if (setting < 0 || new_profile == old_profile)
         return;
 
-    const char* kelvin = overlay_menu_default(setting);
-
-    if (strcmp(kelvin, overlay_menu_value(setting, NULL)))
-        overlay_menu_write(setting, kelvin);
+    _snprintf(kelvin, sizeof(kelvin) - 1, "%d", crt_auto_profile_color_temperature(new_profile));
+    kelvin[sizeof(kelvin) - 1] = 0;
+    overlay_menu_write(setting, kelvin);
 }
 
 void overlay_menu_write(int setting, const char* value)
@@ -511,7 +512,7 @@ void overlay_menu_write(int setting, const char* value)
     }
 
     if (profile)
-        menu_pair_color_temperature(old_profile);
+        menu_pair_color_temperature(old_profile, menu_profile(value ? value : s->value));
 
     /* The game's thread applies it, once the OSD stands still
        (overlay_menu_frame_drawn) */
