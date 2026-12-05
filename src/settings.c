@@ -190,7 +190,7 @@ static const SETTING g_settings[] = {
 
     { SETTING_CHOICE, "crt_color_profile", "p22",
         "The emulated monitor's phosphor colours. In the settings OSD, choosing one also sets the colour\n"
-        "  temperature it's meant for, even over one you set yourself\n"
+        "  temperature it's meant for, even over one you set yourself, and Reset resets both\n"
         "none = no phosphor emulation\n"
         "ebu = EBU, the European TV standard\n"
         "p22 = P22, common in PC monitors (DOSBox's choice for VGA)\n"
@@ -204,11 +204,12 @@ static const SETTING g_settings[] = {
     { SETTING_INT, "color_temperature", "7800",
         "Colour temperature in Kelvin (3000 to 10000); 6500 is about neutral, lower is warmer, higher is\n"
         "  bluer. 7800 is DOSBox's choice for VGA; philips and trinitron, which have their own white, are\n"
-        "  meant for 6500. In the settings OSD, the default and Reset follow the CRT colour profile",
+        "  meant for 6500. In the settings OSD, its own Reset goes to the one for the chosen CRT colour\n"
+        "  profile",
         T_COLOUR, "Colour temperature", NULL, 3000, 10000, SETTING_PICTURE, .flags = SETTING_JOINED, .step = 100, .icon = ICON_THERMOSTAT },
 
     { SETTING_INT, "brightness", "45",
-        "Brightness (0 to 100): the monitor's black level; higher raises the blacks",
+        "Brightness (0 to 100), the monitor's knob; higher raises the blacks",
         T_COLOUR, "Brightness", NULL, 0, 100, SETTING_PICTURE, .icon = ICON_BRIGHTNESS_6 },
 
     { SETTING_INT, "contrast", "65",

@@ -8,6 +8,7 @@
  */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include "settings.h"
 #include "crt_auto.h"
@@ -67,6 +68,19 @@ static void test_crt_auto_settings(void)
             if (!ok)
                 printf("  %s=%s\n", name, value);
         }
+    }
+
+    /* The OSD's Reset of the CRT colour profile's row writes the table's
+       colour temperature: the one the table's profile is meant for */
+    const SETTING* profile = settings_find("crt_color_profile");
+    const SETTING* temperature = settings_find("color_temperature");
+    CHECK(profile != NULL && temperature != NULL);
+
+    if (profile && temperature)
+    {
+        CRT_AUTO_SETTINGS settings = crt_auto_default_settings();
+        CHECK(crt_auto_set(&settings, "crt_color_profile", profile->value));
+        CHECK(strtol(temperature->value, NULL, 10) == crt_auto_profile_color_temperature(settings.crt_color_profile));
     }
 }
 

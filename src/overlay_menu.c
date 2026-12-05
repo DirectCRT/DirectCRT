@@ -447,11 +447,9 @@ static int menu_profile(const char* value)
     return s.crt_color_profile;
 }
 
-/* The colour temperature a profile is meant for, as the ini has it */
-static void menu_profile_kelvin(int profile, char* buf, size_t size)
+static int menu_current_profile(void)
 {
-    _snprintf(buf, size - 1, "%d", crt_auto_profile_color_temperature(profile));
-    buf[size - 1] = 0;
+    return menu_profile(overlay_menu_value(settings_index("crt_color_profile"), NULL));
 }
 
 const char* overlay_menu_default(int setting)
@@ -462,31 +460,29 @@ const char* overlay_menu_default(int setting)
     if (!s || !s->key)
         return "";
 
-    /* Philips and Trinitron have their own white point */
     if (_stricmp(s->key, "color_temperature") == 0)
     {
-        int profile = menu_profile(overlay_menu_value(settings_index("crt_color_profile"), NULL));
-        menu_profile_kelvin(profile, kelvin, sizeof(kelvin));
+        _snprintf(kelvin, sizeof(kelvin) - 1, "%d", crt_auto_profile_color_temperature(menu_current_profile()));
+        kelvin[sizeof(kelvin) - 1] = 0;
         return kelvin;
     }
 
     return s->value;
 }
 
-/* Choosing a profile sets the colour temperature to the one it's meant for */
-static void menu_pair_color_temperature(const char* old_profile, const char* new_profile)
+/* A profile chosen sets the colour temperature to the one it's meant for,
+ * even one set by hand */
+static void menu_pair_color_temperature(int old_profile)
 {
     int setting = settings_index("color_temperature");
-    int profile = menu_profile(new_profile);
 
-    if (setting < 0 || profile == menu_profile(old_profile))
+    if (setting < 0 || menu_current_profile() == old_profile)
         return;
 
-    char buf[16];
-    menu_profile_kelvin(profile, buf, sizeof(buf));
+    const char* kelvin = overlay_menu_default(setting);
 
-    if (strcmp(buf, overlay_menu_value(setting, NULL)))
-        overlay_menu_write(setting, buf);
+    if (strcmp(kelvin, overlay_menu_value(setting, NULL)))
+        overlay_menu_write(setting, kelvin);
 }
 
 void overlay_menu_write(int setting, const char* value)
@@ -496,8 +492,8 @@ void overlay_menu_write(int setting, const char* value)
     if (!s || !s->key || !g_config.ini_path[0])
         return;
 
-    if (_stricmp(s->key, "crt_color_profile") == 0)
-        menu_pair_color_temperature(overlay_menu_value(setting, NULL), value ? value : s->value);
+    BOOL profile = _stricmp(s->key, "crt_color_profile") == 0;
+    int old_profile = profile ? menu_current_profile() : 0;
 
     /* First, so the reload timer leaves the written ini to it */
     if (!InterlockedExchange(&g_apply_pending, 1))
@@ -513,6 +509,9 @@ void overlay_menu_write(int setting, const char* value)
         strncpy(v->value, value ? value : "", MENU_VALUE_SIZE - 1);
         v->value[MENU_VALUE_SIZE - 1] = 0;
     }
+
+    if (profile)
+        menu_pair_color_temperature(old_profile);
 
     /* The game's thread applies it, once the OSD stands still
        (overlay_menu_frame_drawn) */

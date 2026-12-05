@@ -475,14 +475,17 @@ static bool menu_general_line(const SETTING* s, const char** cursor, char* buf, 
     return false;
 }
 
+static const char* menu_title(const SETTING* s)
+{
+    return s->label ? s->label : s->key;
+}
+
 /* What a row says under its name: the first line of the help, not a note */
 static bool menu_description(int setting, char* buf, size_t size)
 {
     const SETTING* s = menu_help_of(setting);
     const char* cursor = s && s->help ? s->help : "";
-
-    const SETTING* own = settings_get(setting);
-    const char* title = own->label ? own->label : own->key;
+    const char* title = menu_title(settings_get(setting));
 
     while (menu_general_line(s, &cursor, buf, size, false))
     {
@@ -708,7 +711,7 @@ static void menu_row(int first, int count, float open, float F, MENU_ROW* out)
     }
 
     /* The name and what it is */
-    const char* title = s->label ? s->label : s->key;
+    const char* title = menu_title(s);
     bool restart = s->apply == SETTING_RESTART;
     float tag_size = 0.72f * F;
     const char* tag = "restart";
@@ -1187,6 +1190,26 @@ static bool menu_text_field(int setting)
     return enter;
 }
 
+static float menu_reset_width(void)
+{
+    return ImGui::CalcTextSize("Reset").x + ImGui::GetStyle().FramePadding.x * 4;
+}
+
+/* A line of grey text, cut to leave buttons_w on its right for the buttons
+ * that follow it */
+static void menu_button_line(const char* text, float buttons_w)
+{
+    const ImGuiStyle& style = ImGui::GetStyle();
+    float x0 = ImGui::GetCursorPosX(), iw = ImGui::GetContentRegionAvail().x;
+    char cut[MENU_TEXT * 2 + 16];
+
+    ImGui::AlignTextToFramePadding();
+    ImGui::PushStyleColor(ImGuiCol_Text, COL_DIM);
+    ImGui::TextUnformatted(ui_fit(ImGui::GetFontSize(), text, iw - buttons_w - style.ItemSpacing.x * 2, cut, sizeof(cut)));
+    ImGui::PopStyleColor();
+    ImGui::SameLine(x0 + iw - buttons_w);
+}
+
 /* What opens under a row: the rest of its help, its control, its default and Reset */
 static void menu_editor(int first, int count, float F)
 {
@@ -1314,27 +1337,43 @@ static void menu_editor(int first, int count, float F)
         editor = own && (on_own || g_custom == first);
 
         /* The numbers sharing the row (the colour temperature the CRT colour
-         * profile sets), each under its name and what it is */
+         * profile sets), each under its name and what it is, with a Reset of
+         * its own to its default for the choice made */
         for (int m = first + 1; m < first + count; m++)
         {
             const SETTING* ms = settings_get(m);
 
             ImGui::Dummy(ImVec2(0.0f, 0.3f * F));
-            ImGui::TextUnformatted(ms->label ? ms->label : ms->key);
+            ImGui::TextUnformatted(menu_title(ms));
 
             if (menu_description(m, text, sizeof(text)))
-            {
-                ImGui::PushFont(NULL, 0.9f * F);
-                ImGui::PushStyleColor(ImGuiCol_Text, COL_DIM);
-                ImGui::PushTextWrapPos(0.0f);
-                ImGui::TextUnformatted(text);
-                ImGui::PopTextWrapPos();
-                ImGui::PopStyleColor();
-                ImGui::PopFont();
-            }
+                ui_note(text, F);
 
             menu_number(m, ms, F);
+
+            char choice[MENU_TEXT], own_default[MENU_TEXT], line[MENU_TEXT * 2 + 16];
+            menu_value_label(s, value, choice, sizeof(choice));
+            menu_value_label(ms, overlay_menu_default(m), own_default, sizeof(own_default));
+            _snprintf(line, sizeof(line) - 1, "Default for %s: %s", choice, own_default);
+            line[sizeof(line) - 1] = 0;
+
+            float bw = menu_reset_width();
+            menu_button_line(line, bw);
+            ImGui::PushID(m);
+            ImGui::BeginDisabled(!menu_changed(m));
+
+            if (ui_button("Reset", bw, false))
+            {
+                overlay_menu_write(m, overlay_menu_default(m));
+                g_slider = g_number = -1;
+            }
+
+            ImGui::EndDisabled();
+            ImGui::PopID();
         }
+
+        if (count > 1)
+            ImGui::Dummy(ImVec2(0.0f, 0.3f * F));
     }
 
     if (editor)
@@ -1380,30 +1419,28 @@ static void menu_editor(int first, int count, float F)
             menu_close_row(ui_keyboard());
     }
 
-    /* The default, and Reset (and None for a hotkey) */
+    /* The table's defaults, and Reset to them (and None for a hotkey). On
+     * the CRT colour profile's row, Reset puts the profile back first, which
+     * sets the colour temperature; the table's is the one its profile is
+     * meant for (test_settings.c) */
     bool changed = false;
     char defaults[MENU_TEXT * 2] = "";
 
     for (int m = first; m < first + count; m++)
     {
         changed = changed || menu_changed(m);
-        menu_append_value(defaults, sizeof(defaults), settings_get(m), overlay_menu_default(m));
+        menu_append_value(defaults, sizeof(defaults), settings_get(m), settings_get(m)->value);
     }
 
     bool key = s->kind == SETTING_KEY;
-    float bw = ImGui::CalcTextSize("Reset").x + style.FramePadding.x * 4;
+    float bw = menu_reset_width();
     float buttons_w = key ? bw * 2 + style.ItemSpacing.x : bw;
-    float x0 = ImGui::GetCursorPosX(), iw = ImGui::GetContentRegionAvail().x;
-    char line[MENU_TEXT * 2 + 16], cut[MENU_TEXT * 2 + 16];
+    char line[MENU_TEXT * 2 + 16];
     _snprintf(line, sizeof(line) - 1, "Default: %s", defaults);
     line[sizeof(line) - 1] = 0;
 
     ImGui::Dummy(ImVec2(0.0f, 0.05f * F));
-    ImGui::AlignTextToFramePadding();
-    ImGui::PushStyleColor(ImGuiCol_Text, COL_DIM);
-    ImGui::TextUnformatted(ui_fit(ImGui::GetFontSize(), line, iw - buttons_w - style.ItemSpacing.x * 2, cut, sizeof(cut)));
-    ImGui::PopStyleColor();
-    ImGui::SameLine(x0 + iw - buttons_w);
+    menu_button_line(line, buttons_w);
 
     if (key)
     {
@@ -1423,7 +1460,7 @@ static void menu_editor(int first, int count, float F)
         for (int m = first; m < first + count; m++)
         {
             if (menu_changed(m))
-                overlay_menu_write(m, overlay_menu_default(m));
+                overlay_menu_write(m, settings_get(m)->value);
         }
 
         g_slider = g_number = g_text = -1;
