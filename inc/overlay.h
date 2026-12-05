@@ -118,6 +118,9 @@ float overlay_menu_font_size(int canvas_height);
 /* directcrt.ini's values, by settings_get's index; *set = the ini has the
  * key (else the value is the default) */
 const char* overlay_menu_value(int setting, BOOL* set);
+/* The default the OSD shows and resets to: the table's, but the colour
+ * temperature's follows the CRT colour profile */
+const char* overlay_menu_default(int setting);
 void overlay_menu_write(int setting, const char* value); /* NULL = remove the key */
 void overlay_menu_values_changed(void); /* any thread: directcrt.ini was written elsewhere */
 void overlay_menu_frame_drawn(BOOL moving); /* render thread: a frame of the OSD, something in it moving */

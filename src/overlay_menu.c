@@ -5,6 +5,7 @@
 #include <string.h>
 #include "dd.h"
 #include "config.h"
+#include "crt_auto.h"
 #include "hook.h"
 #include "ini.h"
 #include "mouse.h"
@@ -439,12 +440,61 @@ void overlay_menu_values_changed(void)
     InterlockedExchange(&g_values_stale, 1);
 }
 
+static int menu_profile(const char* value)
+{
+    CRT_AUTO_SETTINGS s = crt_auto_default_settings();
+    crt_auto_set(&s, "crt_color_profile", value);
+    return s.crt_color_profile;
+}
+
+static int menu_current_profile(void)
+{
+    return menu_profile(overlay_menu_value(settings_index("crt_color_profile"), NULL));
+}
+
+const char* overlay_menu_default(int setting)
+{
+    static char kelvin[16];
+    const SETTING* s = settings_get(setting);
+
+    if (!s || !s->key)
+        return "";
+
+    if (_stricmp(s->key, "color_temperature") == 0)
+    {
+        _snprintf(kelvin, sizeof(kelvin) - 1, "%d", crt_auto_profile_color_temperature(menu_current_profile()));
+        kelvin[sizeof(kelvin) - 1] = 0;
+        return kelvin;
+    }
+
+    return s->value;
+}
+
+/* A profile chosen sets the colour temperature to the one it's meant for,
+ * even one set by hand; from the profile written, not the OSD's cache of
+ * the ini, which may be missing */
+static void menu_pair_color_temperature(int old_profile, int new_profile)
+{
+    int setting = settings_index("color_temperature");
+    char kelvin[16] = { 0 };
+
+    if (setting < 0 || new_profile == old_profile)
+        return;
+
+    _snprintf(kelvin, sizeof(kelvin) - 1, "%d", crt_auto_profile_color_temperature(new_profile));
+    kelvin[sizeof(kelvin) - 1] = 0;
+    overlay_menu_write(setting, kelvin);
+}
+
 void overlay_menu_write(int setting, const char* value)
 {
     const SETTING* s = settings_get(setting);
 
     if (!s || !s->key || !g_config.ini_path[0])
         return;
+
+    BOOL profile = _stricmp(s->key, "crt_color_profile") == 0;
+    int old_profile = profile ? menu_current_profile() : 0;
 
     /* First, so the reload timer leaves the written ini to it */
     if (!InterlockedExchange(&g_apply_pending, 1))
@@ -460,6 +510,9 @@ void overlay_menu_write(int setting, const char* value)
         strncpy(v->value, value ? value : "", MENU_VALUE_SIZE - 1);
         v->value[MENU_VALUE_SIZE - 1] = 0;
     }
+
+    if (profile)
+        menu_pair_color_temperature(old_profile, menu_profile(value ? value : s->value));
 
     /* The game's thread applies it, once the OSD stands still
        (overlay_menu_frame_drawn) */

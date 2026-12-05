@@ -126,6 +126,17 @@ int crt_auto_parse_offset(const char* v, float* x, float* y);
 
 #define CRT_AUTO_SETTING_AUTO (-1000)
 
+/* crt_color_profile, in the shader's order */
+typedef enum CRT_COLOR_PROFILE
+{
+    CRT_COLOR_PROFILE_NONE = 0,
+    CRT_COLOR_PROFILE_EBU,
+    CRT_COLOR_PROFILE_P22,
+    CRT_COLOR_PROFILE_SMPTE_C,
+    CRT_COLOR_PROFILE_PHILIPS,
+    CRT_COLOR_PROFILE_TRINITRON
+} CRT_COLOR_PROFILE;
+
 typedef struct CRT_AUTO_SETTINGS
 {
     CRT_SHADER_SETTING shader;
@@ -142,7 +153,7 @@ typedef struct CRT_AUTO_SETTINGS
     /* Image adjustments, in the settings' own ranges. CRT_AUTO_SETTING_AUTO
      * where 'auto' is allowed */
     int image_adjustments;               /* on/off */
-    int crt_color_profile;               /* auto, or 0 none, 1 EBU, 2 P22, 3 SMPTE-C, 4 Philips, 5 Trinitron */
+    int crt_color_profile;               /* auto, or a CRT_COLOR_PROFILE */
     int brightness;                      /* 0 to 100 */
     int contrast;                        /* 0 to 100 */
     int gamma;                           /* -50 to 50 */
@@ -264,6 +275,12 @@ typedef struct CRT_AUTO_COLOR
  * 'auto' means P22 phosphors, 7800 K and no black level boost. Output is
  * sRGB. settings can be NULL for DOSBox's defaults */
 CRT_AUTO_COLOR crt_auto_vga_color(const CRT_AUTO_SETTINGS* settings);
+
+/* The colour temperature a crt_color_profile (as in CRT_AUTO_SETTINGS) is
+ * meant for. Philips and Trinitron have a white point of their own in the
+ * profile, so they're meant for 6500 K, which leaves it as it is (DOSBox's
+ * help); the others keep white at 6500 K and get 'auto's 7800 K for VGA */
+int crt_auto_profile_color_temperature(int profile);
 
 /* CRT_AUTO_COLOR's fields as the shader's uniforms, for a renderer to set */
 typedef enum CRT_AUTO_UNIFORM_TYPE

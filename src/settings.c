@@ -169,14 +169,15 @@ static const SETTING g_settings[] = {
         T_PICTURE, "Position", "0% 0%=Centred", 0, 0, SETTING_PICTURE, .icon = ICON_OPEN_WITH },
 
     { SETTING_CHOICE, "color_space", "srgb",
-        "The colour space of your monitor; the others need a wide gamut monitor in that mode\n"
-        "srgb = sRGB, 6500K white point, sRGB gamma: the usual one\n"
-        "display-p3 = Display P3, 6500K, sRGB gamma\n"
-        "dci-p3 = DCI-P3, DCI white point (about 6300K), 2.6 gamma; try dci-p3-d65 if whites look greenish\n"
-        "dci-p3-d65 = DCI-P3, 6500K, 2.6 gamma; try dci-p3 if whites look yellowish\n"
-        "modern-p3 = for monitors that cover about 90% of DCI-P3, 6500K, sRGB gamma\n"
-        "adobe-rgb = Adobe RGB, 6500K, 2.2 gamma\n"
-        "rec-2020 = Rec. 2020, 6500K, 2.4 gamma",
+        "The colour space your monitor is set to; all but srgb need a wide gamut monitor in that mode.\n"
+        "  With Windows' HDR or automatic colour management on, use srgb\n"
+        "srgb = sRGB: most monitors\n"
+        "display-p3 = Display P3\n"
+        "dci-p3 = DCI-P3 with the DCI white point (greenish, about 6300K)\n"
+        "dci-p3-d65 = DCI-P3 with a 6500K white point\n"
+        "modern-p3 = for monitors that cover only about 90% of DCI-P3\n"
+        "adobe-rgb = Adobe RGB\n"
+        "rec-2020 = Rec. 2020",
         T_COLOUR, "Colour space", "srgb=sRGB|display-p3=Display P3|dci-p3=DCI-P3|dci-p3-d65=DCI-P3 D65|"
         "modern-p3=Modern P3|adobe-rgb=Adobe RGB|rec-2020=Rec. 2020", 0, 0, SETTING_PICTURE,
         .icon = ICON_DESKTOP_WINDOWS },
@@ -188,33 +189,38 @@ static const SETTING g_settings[] = {
     OSD_HEADING(T_COLOUR, "Monitor", "The emulated monitor: its phosphors and its knobs"),
 
     { SETTING_CHOICE, "crt_color_profile", "p22",
-        "CRT colour profile: the colours of the emulated monitor's phosphors\n"
-        "none = the game's colours as they are\n"
+        "The emulated monitor's phosphor colours. In the settings OSD, choosing one also sets the colour\n"
+        "  temperature it's meant for, even over one you set yourself, and Reset resets both\n"
+        "none = no phosphor emulation\n"
         "ebu = EBU, the European TV standard\n"
-        "p22 = P22, the phosphors of most VGA monitors (DOSBox's auto for VGA)\n"
+        "p22 = P22, common in PC monitors (DOSBox's choice for VGA)\n"
         "smpte-c = SMPTE C, the American TV standard\n"
-        "philips = a Philips monitor; meant for 'color_temperature=6500' and a wide gamut (DCI-P3) display\n"
-        "trinitron = a Sony Trinitron; meant for 'color_temperature=6500' and a wide gamut (DCI-P3) display",
+        "philips = Philips home computer monitors, with their own warm white; meant for\n"
+        "  'color_temperature=6500'. Greenish unless your monitor is in DCI-P3 mode with 'color_space=dci-p3'\n"
+        "trinitron = Sony Trinitron TVs and monitors, with their own cool white; meant for\n"
+        "  'color_temperature=6500'. Greenish unless your monitor is in DCI-P3 mode with 'color_space=dci-p3'",
         T_COLOUR, "CRT colour profile", "none|ebu|p22|smpte-c|philips|trinitron", 0, 0, SETTING_PICTURE, .icon = ICON_TV },
 
+    { SETTING_INT, "color_temperature", "7800",
+        "Colour temperature in Kelvin (3000 to 10000); 6500 is about neutral, lower is warmer, higher is\n"
+        "  bluer. 7800 is DOSBox's choice for VGA; philips and trinitron, which have their own white, are\n"
+        "  meant for 6500. In the settings OSD, its own Reset goes to the one for the chosen CRT colour\n"
+        "  profile",
+        T_COLOUR, "Colour temperature", NULL, 3000, 10000, SETTING_PICTURE, .flags = SETTING_JOINED, .step = 100, .icon = ICON_THERMOSTAT },
+
     { SETTING_INT, "brightness", "45",
-        "Brightness (0 to 100), the monitor's black point; higher raises the blacks",
+        "Brightness (0 to 100), the monitor's knob; higher raises the blacks",
         T_COLOUR, "Brightness", NULL, 0, 100, SETTING_PICTURE, .icon = ICON_BRIGHTNESS_6 },
 
     { SETTING_INT, "contrast", "65",
-        "Contrast (0 to 100), the monitor's white point; higher also raises the blacks",
+        "Contrast (0 to 100): the monitor's white level; higher also raises the blacks",
         T_COLOUR, "Contrast", NULL, 0, 100, SETTING_PICTURE, .icon = ICON_CONTRAST },
 
     { SETTING_INT, "gamma", "0",
-        "Gamma (-50 to 50), on top of the emulated monitor's own",
+        "Gamma (-50 to 50), on top of the emulated monitor's; higher is brighter",
         T_COLOUR, "Gamma", NULL, -50, 50, SETTING_PICTURE, .icon = ICON_EXPOSURE },
 
-    OSD_HEADING(T_COLOUR, "Colour balance", "The monitor's white: its colour temperature and the gain of each colour"),
-
-    { SETTING_INT, "color_temperature", "7800",
-        "Colour temperature in Kelvin (3000 to 10000); 6500 is neutral, lower is warmer.\n"
-        "  VGA monitors were bluish, about 7800 (DOSBox's auto for VGA)",
-        T_COLOUR, "Colour temperature", NULL, 3000, 10000, SETTING_PICTURE, .step = 100, .icon = ICON_THERMOSTAT },
+    OSD_HEADING(T_COLOUR, "Colour balance", "The colour of the monitor's white"),
 
     { SETTING_INT, "color_temperature_luma_preserve", "0",
         "Keep the brightness when changing the colour temperature (0 to 100); 0 is the most accurate",
@@ -233,15 +239,15 @@ static const SETTING g_settings[] = {
     OSD_HEADING(T_COLOUR, "The game's colours", "Applied to the game's colours before the monitor"),
 
     { SETTING_INT, "digital_contrast", "0",
-        "Digital contrast (-50 to 50), applied to the game's colours before the monitor",
+        "Digital contrast (-50 to 50) of the game's colours, unlike the monitor's contrast",
         T_COLOUR, "Digital contrast", NULL, -50, 50, SETTING_PICTURE, .icon = ICON_FILTER_B_AND_W },
 
     { SETTING_INT, "saturation", "0",
-        "Saturation (-50 to 50), applied to the game's colours",
+        "Saturation (-50 to 50) of the game's colours",
         T_COLOUR, "Saturation", NULL, -50, 50, SETTING_PICTURE, .icon = ICON_INVERT_COLORS },
 
     { SETTING_INT, "black_level", "0",
-        "Black level raise (0 to 100), before brightness and contrast (DOSBox's auto is 0 for VGA)",
+        "Black level raise (0 to 100): lifts the game's darkest colours towards a dark grey",
         T_COLOUR, "Black level", NULL, 0, 100, SETTING_PICTURE, .icon = ICON_BRIGHTNESS_LOW },
 
     { SETTING_CHOICE, "renderer", "auto",
