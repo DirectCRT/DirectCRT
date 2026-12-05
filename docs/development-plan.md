@@ -387,6 +387,18 @@ otherwise keep the no-shading trap. `original` has to be chosen.
      `black_level=0` and `color_temperature=7800`. `auto` is still read,
      and means the same. That makes the colour temperature and the black
      level plain sliders in the settings OSD.
+   - DirectCRT's own: in the settings OSD, choosing a `crt_color_profile`
+     resets the colour temperature to the one the profile is meant for. The
+     `none`, `ebu`, `p22` and `smpte-c` profiles keep white at 6500 K, so
+     `color_temperature` alone sets it (7800 for VGA). `philips` and `trinitron` have a white point of their own in the
+     matrix, measured relative to the DCI white (about 6200 K and 8000 K on a
+     `dci-p3` display, greenish on others). DOSBox's help says they're meant
+     for 6500, which leaves that white as it is. So choosing a profile sets
+     the temperature to 7800, or 6500 for `philips` and `trinitron`, even
+     when it was set to something else. The temperature's default in the
+     OSD (the one it shows, marks changes from and resets to) follows the
+     profile too; the tooltips say so. The ini doesn't pair them: what it
+     says is what's used.
    - A deliberate difference from DOSBox: `aspect=auto` shows only the low
      resolution VGA modes (up to 720 wide, below 480 lines, no wider than
      16:10, such as 320x200 and 640x400) at 4:3. Every other mode has square

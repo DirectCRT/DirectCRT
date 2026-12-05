@@ -5,6 +5,7 @@
 #include <string.h>
 #include "dd.h"
 #include "config.h"
+#include "crt_auto.h"
 #include "hook.h"
 #include "ini.h"
 #include "mouse.h"
@@ -439,12 +440,64 @@ void overlay_menu_values_changed(void)
     InterlockedExchange(&g_values_stale, 1);
 }
 
+static int menu_profile(const char* value)
+{
+    CRT_AUTO_SETTINGS s = crt_auto_default_settings();
+    crt_auto_set(&s, "crt_color_profile", value);
+    return s.crt_color_profile;
+}
+
+/* The colour temperature a profile is meant for, as the ini has it */
+static void menu_profile_kelvin(int profile, char* buf, size_t size)
+{
+    _snprintf(buf, size - 1, "%d", crt_auto_profile_color_temperature(profile));
+    buf[size - 1] = 0;
+}
+
+const char* overlay_menu_default(int setting)
+{
+    static char kelvin[16];
+    const SETTING* s = settings_get(setting);
+
+    if (!s || !s->key)
+        return "";
+
+    /* Philips and Trinitron have their own white point */
+    if (_stricmp(s->key, "color_temperature") == 0)
+    {
+        int profile = menu_profile(overlay_menu_value(settings_index("crt_color_profile"), NULL));
+        menu_profile_kelvin(profile, kelvin, sizeof(kelvin));
+        return kelvin;
+    }
+
+    return s->value;
+}
+
+/* Choosing a profile sets the colour temperature to the one it's meant for */
+static void menu_pair_color_temperature(const char* old_profile, const char* new_profile)
+{
+    int setting = settings_index("color_temperature");
+    int profile = menu_profile(new_profile);
+
+    if (setting < 0 || profile == menu_profile(old_profile))
+        return;
+
+    char buf[16];
+    menu_profile_kelvin(profile, buf, sizeof(buf));
+
+    if (strcmp(buf, overlay_menu_value(setting, NULL)))
+        overlay_menu_write(setting, buf);
+}
+
 void overlay_menu_write(int setting, const char* value)
 {
     const SETTING* s = settings_get(setting);
 
     if (!s || !s->key || !g_config.ini_path[0])
         return;
+
+    if (_stricmp(s->key, "crt_color_profile") == 0)
+        menu_pair_color_temperature(overlay_menu_value(setting, NULL), value ? value : s->value);
 
     /* First, so the reload timer leaves the written ini to it */
     if (!InterlockedExchange(&g_apply_pending, 1))

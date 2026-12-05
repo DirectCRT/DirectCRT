@@ -1192,6 +1192,11 @@ CRT_AUTO_COLOR crt_auto_vga_color(const CRT_AUTO_SETTINGS* settings)
     return c;
 }
 
+int crt_auto_profile_color_temperature(int profile)
+{
+    return profile == 4 || profile == 5 ? 6500 : 7800;
+}
+
 const CRT_AUTO_UNIFORM* crt_auto_color_uniform(int i)
 {
     static const CRT_AUTO_UNIFORM uniforms[] = {

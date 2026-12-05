@@ -265,6 +265,12 @@ typedef struct CRT_AUTO_COLOR
  * sRGB. settings can be NULL for DOSBox's defaults */
 CRT_AUTO_COLOR crt_auto_vga_color(const CRT_AUTO_SETTINGS* settings);
 
+/* The colour temperature a crt_color_profile (as in CRT_AUTO_SETTINGS) is
+ * meant for. Philips and Trinitron have a white point of their own in the
+ * profile, so they're meant for 6500 K, which leaves it as it is (DOSBox's
+ * help); the others keep white at 6500 K and get 'auto's 7800 K for VGA */
+int crt_auto_profile_color_temperature(int profile);
+
 /* CRT_AUTO_COLOR's fields as the shader's uniforms, for a renderer to set */
 typedef enum CRT_AUTO_UNIFORM_TYPE
 {

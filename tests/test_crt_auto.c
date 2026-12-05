@@ -422,6 +422,11 @@ static void test_color()
     CHECK(fabsf(c.black_level - 0.2f) < 1e-6f && c.saturation == 1.0f);
     CHECK(c.color_temperature_kelvin == 6500.0f && c.color_temperature_luma_preserve == 1.0f);
     CHECK(c.red_gain == 1.5f && c.green_gain == 1.0f && c.blue_gain == 0.0f);
+
+    /* Philips and Trinitron bring their own white point */
+    CHECK(crt_auto_profile_color_temperature(CRT_AUTO_SETTING_AUTO) == 7800);
+    CHECK(crt_auto_profile_color_temperature(0) == 7800 && crt_auto_profile_color_temperature(2) == 7800);
+    CHECK(crt_auto_profile_color_temperature(4) == 6500 && crt_auto_profile_color_temperature(5) == 6500);
 }
 
 static void test_params()

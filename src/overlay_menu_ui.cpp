@@ -376,8 +376,7 @@ static bool menu_same(const SETTING* s, const char* a, const char* b)
 /* The setting has a value other than its default */
 static bool menu_changed(int setting)
 {
-    const SETTING* s = settings_get(setting);
-    return !menu_same(s, overlay_menu_value(setting, NULL), s->value);
+    return !menu_same(settings_get(setting), overlay_menu_value(setting, NULL), overlay_menu_default(setting));
 }
 
 /* A key's name; code = with its code, as "Print Screen (0x2C)" */
@@ -1365,7 +1364,7 @@ static void menu_editor(int first, int count, float F)
     for (int m = first; m < first + count; m++)
     {
         changed = changed || menu_changed(m);
-        menu_append_value(defaults, sizeof(defaults), settings_get(m), settings_get(m)->value);
+        menu_append_value(defaults, sizeof(defaults), settings_get(m), overlay_menu_default(m));
     }
 
     bool key = s->kind == SETTING_KEY;
@@ -1401,7 +1400,7 @@ static void menu_editor(int first, int count, float F)
         for (int m = first; m < first + count; m++)
         {
             if (menu_changed(m))
-                overlay_menu_write(m, settings_get(m)->value);
+                overlay_menu_write(m, overlay_menu_default(m));
         }
 
         g_slider = g_number = g_text = -1;
