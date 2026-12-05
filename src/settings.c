@@ -201,6 +201,12 @@ static const SETTING g_settings[] = {
         "  'color_temperature=6500'. Greenish unless your monitor is in DCI-P3 mode with 'color_space=dci-p3'",
         T_COLOUR, "CRT colour profile", "none|ebu|p22|smpte-c|philips|trinitron", 0, 0, SETTING_PICTURE, .icon = ICON_TV },
 
+    { SETTING_INT, "color_temperature", "7800",
+        "Colour temperature in Kelvin (3000 to 10000); 6500 is about neutral, lower is warmer, higher is\n"
+        "  bluer. 7800 is DOSBox's choice for VGA; philips and trinitron, which have their own white, are\n"
+        "  meant for 6500. In the settings OSD, the default and Reset follow the CRT colour profile",
+        T_COLOUR, "Colour temperature", NULL, 3000, 10000, SETTING_PICTURE, .flags = SETTING_JOINED, .step = 100, .icon = ICON_THERMOSTAT },
+
     { SETTING_INT, "brightness", "45",
         "Brightness (0 to 100): the monitor's black level; higher raises the blacks",
         T_COLOUR, "Brightness", NULL, 0, 100, SETTING_PICTURE, .icon = ICON_BRIGHTNESS_6 },
@@ -214,12 +220,6 @@ static const SETTING g_settings[] = {
         T_COLOUR, "Gamma", NULL, -50, 50, SETTING_PICTURE, .icon = ICON_EXPOSURE },
 
     OSD_HEADING(T_COLOUR, "Colour balance", "The colour of the monitor's white"),
-
-    { SETTING_INT, "color_temperature", "7800",
-        "Colour temperature in Kelvin (3000 to 10000); 6500 is about neutral, lower is warmer, higher is\n"
-        "  bluer. 7800 is DOSBox's choice for VGA; philips and trinitron, which have their own white, are\n"
-        "  meant for 6500. In the settings OSD, the default and Reset follow the CRT colour profile",
-        T_COLOUR, "Colour temperature", NULL, 3000, 10000, SETTING_PICTURE, .step = 100, .icon = ICON_THERMOSTAT },
 
     { SETTING_INT, "color_temperature_luma_preserve", "0",
         "Keep the brightness when changing the colour temperature (0 to 100); 0 is the most accurate",

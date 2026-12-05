@@ -1194,7 +1194,7 @@ static void menu_editor(int first, int count, float F)
     const SETTING* help = menu_help_of(first);
     const char* cursor = help && help->help ? help->help : "";
     const ImGuiStyle& style = ImGui::GetStyle();
-    bool listed = s->choices && s->kind != SETTING_BOOL && s->kind != SETTING_KEY && count == 1;
+    bool listed = s->choices && s->kind != SETTING_BOOL && s->kind != SETTING_KEY && (count == 1 || s->kind == SETTING_CHOICE);
     bool viewport = s->key && !strcmp(s->key, "viewport");
     bool offset = s->key && !strcmp(s->key, "viewport_offset");
     char text[1024], desc[1024];
@@ -1312,6 +1312,29 @@ static void menu_editor(int first, int count, float F)
         }
 
         editor = own && (on_own || g_custom == first);
+
+        /* The numbers sharing the row (the colour temperature the CRT colour
+         * profile sets), each under its name and what it is */
+        for (int m = first + 1; m < first + count; m++)
+        {
+            const SETTING* ms = settings_get(m);
+
+            ImGui::Dummy(ImVec2(0.0f, 0.3f * F));
+            ImGui::TextUnformatted(ms->label ? ms->label : ms->key);
+
+            if (menu_description(m, text, sizeof(text)))
+            {
+                ImGui::PushFont(NULL, 0.9f * F);
+                ImGui::PushStyleColor(ImGuiCol_Text, COL_DIM);
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextUnformatted(text);
+                ImGui::PopTextWrapPos();
+                ImGui::PopStyleColor();
+                ImGui::PopFont();
+            }
+
+            menu_number(m, ms, F);
+        }
     }
 
     if (editor)

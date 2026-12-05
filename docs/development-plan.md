@@ -397,8 +397,10 @@ otherwise keep the no-shading trap. `original` has to be chosen.
      the temperature to 7800, or 6500 for `philips` and `trinitron`, even
      when it was set to something else. The temperature's default in the
      OSD (the one it shows, marks changes from and resets to) follows the
-     profile too; the tooltips say so. The ini doesn't pair them: what it
-     says is what's used.
+     profile too; the tooltips say so. The OSD shows the two on one row (the
+     temperature is `SETTING_JOINED` to the profile): the profile's choices,
+     then the temperature's slider, with one Reset. The ini doesn't pair
+     them: what it says is what's used.
    - A deliberate difference from DOSBox: `aspect=auto` shows only the low
      resolution VGA modes (up to 720 wide, below 480 lines, no wider than
      16:10, such as 320x200 and 640x400) at 4:3. Every other mode has square
