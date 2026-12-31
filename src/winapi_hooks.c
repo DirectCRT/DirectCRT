@@ -1743,7 +1743,9 @@ FARPROC WINAPI fake_GetProcAddress(HMODULE hModule, LPCSTR lpProcName)
 
     FARPROC proc = real_GetProcAddress(hModule, lpProcName);
 
-    if (!hook || !hModule || !HIWORD(lpProcName))
+    /* A function Windows doesn't have stays missing, hooked or not: a game
+     * checks for it, as for SetThreadDpiAwarenessContext before Windows 10 1607 */
+    if (!proc || !hook || !hModule || !HIWORD(lpProcName))
         return proc;
 
     for (int i = 0; g_hook_hooklist[i].module_name[0]; i++)
