@@ -125,6 +125,7 @@ HOOKLIST g_hook_hooklist[] =
             { "GetAsyncKeyState", (PROC)fake_GetAsyncKeyState, (PROC*)&real_GetAsyncKeyState, 0 },
             { "SetForegroundWindow", (PROC)fake_SetForegroundWindow, (PROC*)&real_SetForegroundWindow, 0 },
             { "SetWindowsHookExA", (PROC)fake_SetWindowsHookExA, (PROC*)&real_SetWindowsHookExA, 0 },
+            { "SetThreadDpiAwarenessContext", (PROC)fake_SetThreadDpiAwarenessContext, NULL, HOOK_SKIP_2 | HOOK_LOCAL_ONLY },
 
 #if (_WIN32_WINNT >= _WIN32_WINNT_WIN2K)
             { "SetWindowLongW", (PROC)fake_SetWindowLongW, (PROC*)&real_SetWindowLongW, 0 },

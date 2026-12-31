@@ -796,6 +796,40 @@ BOOL WINAPI fake_SetWindowPlacement(HWND hWnd, const WINDOWPLACEMENT* lpwndpl)
     return real_SetWindowPlacement(hWnd, lpwndpl);
 }
 
+/* DllMain made the process per-monitor DPI aware, and every size and position
+ * here is in physical pixels. A thread turned back to unaware gets them scaled
+ * by Windows: HoMM3 HD does that before it creates the game's window, which was
+ * then 1.5 times the screen at 150%, with the picture pushed down out of it.
+ * The game's threads stay per-monitor aware instead.
+ * Looked up at run time, Windows has these from Windows 10 1607 on */
+HANDLE WINAPI fake_SetThreadDpiAwarenessContext(HANDLE dpiContext)
+{
+    HMODULE user32_dll = GetModuleHandleA("user32.dll");
+
+    SETTHREADDPIAWARENESSCONTEXTPROC set_context =
+        (SETTHREADDPIAWARENESSCONTEXTPROC)real_GetProcAddress(user32_dll, "SetThreadDpiAwarenessContext");
+
+    GETTHREADDPIAWARENESSCONTEXTPROC get_context =
+        (GETTHREADDPIAWARENESSCONTEXTPROC)real_GetProcAddress(user32_dll, "GetThreadDpiAwarenessContext");
+
+    GETAWARENESSFROMDPIAWARENESSCONTEXTPROC get_awareness =
+        (GETAWARENESSFROMDPIAWARENESSCONTEXTPROC)real_GetProcAddress(user32_dll, "GetAwarenessFromDpiAwarenessContext");
+
+    if (!set_context || !get_context || !get_awareness)
+        return NULL;
+
+    int awareness = get_awareness((DPI_AWARENESS_CONTEXT)dpiContext);
+
+    TRACE("SetThreadDpiAwarenessContext(%p) awareness=%d [%p]\n", dpiContext, awareness, _ReturnAddress());
+
+    /* The context the thread keeps is also the one to restore later. An
+     * invalid one (-1) is Windows' to refuse */
+    if (awareness == PROCESS_DPI_UNAWARE || awareness == PROCESS_SYSTEM_DPI_AWARE)
+        return (HANDLE)get_context();
+
+    return (HANDLE)set_context((DPI_AWARENESS_CONTEXT)dpiContext);
+}
+
 BOOL WINAPI fake_EnumDisplaySettingsA(LPCSTR lpszDeviceName, DWORD iModeNum, DEVMODEA* lpDevMode)
 {
     BOOL result = real_EnumDisplaySettingsA(lpszDeviceName, iModeNum, lpDevMode);
@@ -1709,7 +1743,9 @@ FARPROC WINAPI fake_GetProcAddress(HMODULE hModule, LPCSTR lpProcName)
 
     FARPROC proc = real_GetProcAddress(hModule, lpProcName);
 
-    if (!hook || !hModule || !HIWORD(lpProcName))
+    /* A function Windows doesn't have stays missing, hooked or not: a game
+     * checks for it, as for SetThreadDpiAwarenessContext before Windows 10 1607 */
+    if (!proc || !hook || !hModule || !HIWORD(lpProcName))
         return proc;
 
     for (int i = 0; g_hook_hooklist[i].module_name[0]; i++)
